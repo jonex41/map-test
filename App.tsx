@@ -1,20 +1,42 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Fragment } from 'react';
+import { useRideTracking } from './src/hooks/useRideTracking';
+import { ActiveRideMapScreen } from './src/screens/ActiveRideMapScreen';
+import { RideArrivalScreen } from './src/screens/RideArrivalScreen';
+import { LoadingScreen } from './src/components/LoadingScreen';
+import { ErrorScreen } from './src/components/ErrorScreen';
 
 export default function App() {
+  const { state, completeRide, resetRide } = useRideTracking();
+
+  const renderScreen = () => {
+    switch (state.status) {
+      case 'loading':
+        return <LoadingScreen />;
+      case 'error':
+        return (
+          <ErrorScreen
+            message={state.error ?? 'An unexpected error occurred.'}
+            onRetry={resetRide}
+          />
+        );
+      case 'active':
+        return <ActiveRideMapScreen state={state} />;
+      case 'arrived':
+        return state.tripSummary ? (
+          <RideArrivalScreen tripSummary={state.tripSummary} onCompleteRide={completeRide} />
+        ) : (
+          <ErrorScreen message="Trip summary is missing." onRetry={resetRide} />
+        );
+      default:
+        return <ErrorScreen message="Unknown ride state." onRetry={resetRide} />;
+    }
+  };
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
+    <Fragment>
+      {renderScreen()}
       <StatusBar style="auto" />
-    </View>
+    </Fragment>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
